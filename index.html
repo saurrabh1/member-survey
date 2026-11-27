@@ -3,16 +3,313 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Member Survey - Test</title>
+<title>Quick member survey</title>
 <style>
-body{font-family:system-ui,sans-serif;max-width:480px;margin:40px auto;padding:0 20px;color:#222}
-h1{font-size:22px}
-.ok{background:#e8f5e9;border:1px solid #66bb6a;padding:12px;border-radius:8px}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#f6f5f2;color:#1f1f1f}
+.wrap{max-width:520px;margin:0 auto;padding:20px 18px 32px;min-height:100vh;display:flex;flex-direction:column}
+.bar{height:6px;background:#e4e1da;border-radius:3px;overflow:hidden;margin-bottom:18px}
+.bar i{display:block;height:100%;width:0;background:#2f6f5e;transition:width .3s}
+.top{display:flex;justify-content:space-between;align-items:center;min-height:30px;margin-bottom:6px}
+.back{background:none;border:none;color:#555;font-size:15px;padding:4px 0;cursor:pointer}
+.back[hidden]{display:none}
+.step{font-size:13px;color:#777}
+h1{font-size:22px;line-height:1.35;margin:6px 0 8px;font-weight:600}
+.hint{color:#666;font-size:15px;margin:0 0 18px}
+.opts{display:flex;flex-direction:column;gap:10px}
+.opt{width:100%;text-align:left;padding:15px 16px;font-size:16px;border:1.5px solid #d9d5cc;background:#fff;border-radius:12px;cursor:pointer;color:#1f1f1f;font-family:inherit}
+.opt:hover{border-color:#2f6f5e}
+.opt.sel{border-color:#2f6f5e;background:#e7f1ed}
+.scale{display:flex;gap:8px}
+.scale .opt{text-align:center;padding:16px 0}
+.scale-l{display:flex;justify-content:space-between;font-size:13px;color:#777;margin-top:8px}
+textarea{width:100%;min-height:150px;padding:14px;font-size:16px;border:1.5px solid #d9d5cc;border-radius:12px;font-family:inherit;resize:vertical}
+.row{display:flex;gap:10px;margin-top:16px}
+.next{flex:1;padding:15px;font-size:16px;border:none;border-radius:12px;background:#2f6f5e;color:#fff;cursor:pointer;font-family:inherit}
+.skip{padding:15px 18px;font-size:16px;border:1.5px solid #d9d5cc;border-radius:12px;background:#fff;cursor:pointer;color:#444;font-family:inherit}
+.note{font-size:13px;color:#888;margin-top:auto;padding-top:28px;text-align:center}
+.done{text-align:center;padding-top:40px}
 </style>
 </head>
 <body>
-<h1>Member survey - test page</h1>
-<p class="ok">If you can see this on your phone, GitHub Pages is working.</p>
-<p>The real survey will replace this page.</p>
+<div class="wrap">
+  <div class="bar"><i id="bar"></i></div>
+  <div class="top"><button class="back" id="back" type="button">&larr; Back</button><span class="step" id="step"></span></div>
+  <div id="screen"></div>
+  <p class="note">Anonymous. No name or phone number asked. Your answers are saved as you go.</p>
+</div>
+<script>
+var SAVE_URL = 'https://script.google.com/macros/s/AKfycbxxXDfsbw2rm9kfCR357597CDydVYW9p6-K5zHLyLgyHQnxGjbI_8w0DqrcpOjvnB2O/exec';
+
+function go(id) { return function () { return id; }; }
+
+var Q = {
+  age: {
+    text: 'How old are you?', type: 'single',
+    options: ['Under 18', '18-21', '22-25', '26-30', '31-35', '36+'],
+    next: function (v) { return v === 'Under 18' ? 'END_MINOR' : 'stage'; }
+  },
+  stage: {
+    text: 'Where are you right now with dating?', hint: 'Pick the one closest to you.', type: 'single',
+    options: [
+      'Not going on dates at all',
+      'Talking to women, but it goes nowhere',
+      'Going on dates, but nothing lasts',
+      'Just went through a breakup',
+      'In a relationship, want to improve it'
+    ],
+    next: function (v) {
+      return {
+        'Not going on dates at all': 'a_blocker',
+        'Talking to women, but it goes nowhere': 'b_where_it_dies',
+        'Going on dates, but nothing lasts': 'c_what_happens',
+        'Just went through a breakup': 'd_how_long_ago',
+        'In a relationship, want to improve it': 'e_main_issue'
+      }[v];
+    }
+  },
+  a_blocker: {
+    text: "What's stopping you the most?", type: 'single',
+    options: ["I don't know where to meet women", "I'm scared to approach", 'I get no matches on dating apps', "I don't know what to say", "I'm not happy with my looks or confidence"],
+    next: go('a_last_date')
+  },
+  a_last_date: {
+    text: 'When was your last date?', type: 'single',
+    options: ['Never been on one', 'More than 1 year ago', '6-12 months ago', 'Less than 6 months ago'],
+    next: go('pain_level')
+  },
+  b_where_it_dies: {
+    text: 'Where does it usually die?', type: 'single',
+    options: ["I can't start the conversation", 'Chat dies after a few messages', 'She stops replying', "I can't move from chat to a date", 'I end up as just a friend'],
+    next: go('pain_level')
+  },
+  c_what_happens: {
+    text: 'What usually happens?', type: 'single',
+    options: ['No second date', 'She loses interest after a few dates', 'I get friend-zoned', "I'm awkward about physical touch", "I can't turn it into a relationship"],
+    next: go('pain_level')
+  },
+  d_how_long_ago: {
+    text: 'How long ago was the breakup?', type: 'single',
+    options: ['Less than 1 month', '1-6 months', 'More than 6 months'],
+    next: go('d_want')
+  },
+  d_want: {
+    text: 'What do you want now?', type: 'single',
+    options: ['Get her back', 'Move on and feel normal again', 'Start dating again'],
+    next: go('pain_level')
+  },
+  e_main_issue: {
+    text: "What's the main issue?", type: 'single',
+    options: ['The spark has faded', 'Too many fights', 'I feel insecure', "Not sure she's the right one", 'I want to take it to marriage'],
+    next: go('pain_level')
+  },
+  pain_level: {
+    text: 'How much does this bother you?', type: 'scale', low: 'A little', high: 'A lot',
+    next: go('goal_6_months')
+  },
+  goal_6_months: {
+    text: 'What do you want in the next 6 months?', type: 'single',
+    options: ['Get my first girlfriend', 'Find a serious relationship or marriage partner', 'Date casually', 'Get over an ex', 'Improve my current relationship', 'Feel confident around women'],
+    next: go('why_join_now')
+  },
+  why_join_now: {
+    text: 'What made you join this group now?', type: 'single',
+    options: ['Recent breakup', 'Long time with no dating', 'Friends are getting into relationships or married', 'Family pressure to get married', 'Saw the content and related to it', 'A friend added me', 'Just curious'],
+    next: go('story')
+  },
+  story: {
+    text: 'Tell me about the last time it went wrong.', hint: 'A few lines is enough. What happened, and how did you feel? (Optional)', type: 'text',
+    next: go('other_groups')
+  },
+  other_groups: {
+    text: 'Are you part of other dating or self-improvement groups?', type: 'single',
+    options: ['No, this is the only one', '1 other group', '2-3 other groups', '4 or more'],
+    next: function (v) { return v === 'No, this is the only one' ? 'DONE' : 'other_groups_missing'; }
+  },
+  other_groups_missing: {
+    text: "What's missing in those groups?", hint: 'Pick all that apply. (Optional)', type: 'multi',
+    options: ['Too much spam or noise', 'Same generic advice everywhere', 'Nobody answers my specific situation', 'Coaches only try to sell', 'No real-life practice or feedback', "Advice doesn't work in India", 'Toxic or disrespectful talk about women', "No accountability, so I don't take action"],
+    next: go('DONE')
+  }
+};
+
+var EXPECTED_STEPS = 10;
+var KEY = 'member_survey_v1';
+
+function newId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
+}
+
+var S = null;
+try { S = JSON.parse(sessionStorage.getItem(KEY)); } catch (e) {}
+if (!S || !S.sid) S = { sid: newId(), answers: {}, hist: ['age'], end: '' };
+
+function store() { try { sessionStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+function payload(last, finished) {
+  var a = {};
+  Object.keys(Q).forEach(function (k) {
+    a[k] = S.hist.indexOf(k) > -1 && S.answers[k] !== undefined ? S.answers[k] : '';
+  });
+  a.device = /Mobi|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+  return JSON.stringify({ sid: S.sid, last: last, finished: !!finished, answers: a });
+}
+
+function save(last, finished) {
+  store();
+  try {
+    fetch(SAVE_URL, { method: 'POST', mode: 'no-cors', keepalive: true, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload(last, finished) }).catch(function () {});
+  } catch (e) {}
+}
+
+function cur() { return S.hist[S.hist.length - 1]; }
+
+function advance(qid) {
+  var nxt = Q[qid].next(S.answers[qid]);
+  if (nxt === 'DONE' || nxt === 'END_MINOR') {
+    S.end = nxt;
+    save(qid, true);
+  } else {
+    S.hist.push(nxt);
+    save(qid, false);
+  }
+  render();
+  window.scrollTo(0, 0);
+}
+
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+var typingTimer = null;
+
+function render() {
+  var screen = document.getElementById('screen');
+  var back = document.getElementById('back');
+  screen.innerHTML = '';
+  back.hidden = S.hist.length < 2 && !S.end;
+
+  if (S.end) {
+    document.getElementById('bar').style.width = '100%';
+    document.getElementById('step').textContent = '';
+    var d = el('div', 'done');
+    if (S.end === 'END_MINOR') {
+      d.appendChild(el('h1', '', 'Thanks for your interest.'));
+      d.appendChild(el('p', 'hint', 'This group is for people aged 18 and above.'));
+      back.hidden = false;
+    } else {
+      d.appendChild(el('h1', '', 'Thank you!'));
+      d.appendChild(el('p', 'hint', 'Your answers will shape what we teach in the group. You can close this page now.'));
+      back.hidden = true;
+    }
+    screen.appendChild(d);
+    return;
+  }
+
+  var id = cur();
+  var q = Q[id];
+  var pct = Math.min(92, Math.round((S.hist.length - 1) / EXPECTED_STEPS * 100));
+  document.getElementById('bar').style.width = pct + '%';
+  document.getElementById('step').textContent = 'Question ' + S.hist.length;
+
+  screen.appendChild(el('h1', '', q.text));
+  if (q.hint) screen.appendChild(el('p', 'hint', q.hint));
+
+  if (q.type === 'single') {
+    var box = el('div', 'opts');
+    q.options.forEach(function (o) {
+      var b = el('button', 'opt' + (S.answers[id] === o ? ' sel' : ''), o);
+      b.type = 'button';
+      b.onclick = function () { S.answers[id] = o; advance(id); };
+      box.appendChild(b);
+    });
+    screen.appendChild(box);
+  }
+
+  if (q.type === 'scale') {
+    var sc = el('div', 'scale');
+    [1, 2, 3, 4, 5].forEach(function (n) {
+      var b = el('button', 'opt' + (S.answers[id] === String(n) ? ' sel' : ''), String(n));
+      b.type = 'button';
+      b.onclick = function () { S.answers[id] = String(n); advance(id); };
+      sc.appendChild(b);
+    });
+    screen.appendChild(sc);
+    var lab = el('div', 'scale-l');
+    lab.appendChild(el('span', '', '1 = ' + q.low));
+    lab.appendChild(el('span', '', '5 = ' + q.high));
+    screen.appendChild(lab);
+  }
+
+  if (q.type === 'multi') {
+    var picked = Array.isArray(S.answers[id]) ? S.answers[id].slice() : [];
+    var mb = el('div', 'opts');
+    var nextBtn = el('button', 'next');
+    nextBtn.type = 'button';
+    function label() { nextBtn.textContent = picked.length ? 'Next' : 'Skip'; }
+    q.options.forEach(function (o) {
+      var b = el('button', 'opt' + (picked.indexOf(o) > -1 ? ' sel' : ''), o);
+      b.type = 'button';
+      b.onclick = function () {
+        var i = picked.indexOf(o);
+        if (i > -1) picked.splice(i, 1); else picked.push(o);
+        b.classList.toggle('sel');
+        S.answers[id] = picked.slice();
+        label();
+      };
+      mb.appendChild(b);
+    });
+    screen.appendChild(mb);
+    label();
+    nextBtn.onclick = function () { S.answers[id] = picked.slice(); advance(id); };
+    var r = el('div', 'row');
+    r.appendChild(nextBtn);
+    screen.appendChild(r);
+  }
+
+  if (q.type === 'text') {
+    var ta = el('textarea');
+    ta.maxLength = 2000;
+    ta.placeholder = 'Type here...';
+    ta.value = S.answers[id] || '';
+    ta.oninput = function () {
+      S.answers[id] = ta.value;
+      clearTimeout(typingTimer);
+      typingTimer = setTimeout(function () { save(id, false); }, 1500);
+    };
+    screen.appendChild(ta);
+    var row = el('div', 'row');
+    var skip = el('button', 'skip', 'Skip');
+    skip.type = 'button';
+    skip.onclick = function () { clearTimeout(typingTimer); S.answers[id] = ''; advance(id); };
+    var nx = el('button', 'next', 'Next');
+    nx.type = 'button';
+    nx.onclick = function () { clearTimeout(typingTimer); S.answers[id] = ta.value.trim(); advance(id); };
+    row.appendChild(skip);
+    row.appendChild(nx);
+    screen.appendChild(row);
+  }
+}
+
+document.getElementById('back').onclick = function () {
+  if (S.end) { S.end = ''; }
+  else if (S.hist.length > 1) { S.hist.pop(); }
+  store();
+  render();
+};
+
+window.addEventListener('pagehide', function () {
+  if (S.end || S.hist.length < 2 && S.answers.age === undefined) return;
+  try {
+    navigator.sendBeacon(SAVE_URL, new Blob([payload(cur(), false)], { type: 'text/plain;charset=utf-8' }));
+  } catch (e) {}
+});
+
+render();
+</script>
 </body>
 </html>
