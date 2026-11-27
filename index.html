@@ -169,10 +169,10 @@ function advance(qid) {
   var nxt = Q[qid].next(S.answers[qid]);
   if (nxt === 'DONE' || nxt === 'END_MINOR') {
     S.end = nxt;
-    save(qid, true);
+    save('done', true);
   } else {
     S.hist.push(nxt);
-    save(qid, false);
+    save(nxt, false);
   }
   render();
   window.scrollTo(0, 0);
