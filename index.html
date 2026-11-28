@@ -47,10 +47,15 @@ var Q = {
   age: {
     text: 'How old are you?', type: 'single',
     options: ['Under 18', '18-21', '22-25', '26-30', '31-35', '36+'],
-    next: function (v) { return v === 'Under 18' ? 'END_MINOR' : 'stage'; }
+    next: function (v) { return v === 'Under 18' ? 'END_MINOR' : 'location'; }
+  },
+  location: {
+    text: 'Where do you live?', type: 'single',
+    options: ['Metro city (Delhi, Mumbai, Bangalore, Chennai, Hyderabad, Kolkata, Pune)', 'Tier-2 city', 'Small town', 'Outside India'],
+    next: go('stage')
   },
   stage: {
-    text: 'Where are you right now with dating?', hint: 'Pick the one closest to you.', type: 'single',
+    text: 'Where are you right now with dating in the last 6 months?', hint: 'Pick the one closest to you.', type: 'single',
     options: [
       'Not going on dates at all',
       'Talking to women, but it goes nowhere',
@@ -109,12 +114,12 @@ var Q = {
   },
   goal_6_months: {
     text: 'What do you want in the next 6 months?', type: 'single',
-    options: ['Get my first girlfriend', 'Find a serious relationship or marriage partner', 'Date casually', 'Get over an ex', 'Improve my current relationship', 'Feel confident around women'],
+    options: ['Get my first girlfriend', 'Want just casual hookups/situationships', 'Find a serious relationship or marriage partner', 'Get over an ex', 'Improve my current relationship', 'Feel confident around women'],
     next: go('why_join_now')
   },
   why_join_now: {
     text: 'What made you join this group now?', type: 'single',
-    options: ['Recent breakup', 'Long time with no dating', 'Friends are getting into relationships or married', 'Family pressure to get married', 'Saw the content and related to it', 'A friend added me', 'Just curious'],
+    options: ['Recent breakup', 'Long time with no dating', 'Friends are getting into relationships', 'Family pressure to get married', 'Saw the content on social media', 'A friend added me'],
     next: go('story')
   },
   story: {
@@ -133,8 +138,8 @@ var Q = {
   }
 };
 
-var EXPECTED_STEPS = 10;
-var KEY = 'member_survey_v1';
+var EXPECTED_STEPS = 11;
+var KEY = 'member_survey_v2';
 
 function newId() {
   if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
